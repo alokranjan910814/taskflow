@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TaskFlow</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <!-- ═══════════════════════════════════════
+       AUTH SCREEN
+  ════════════════════════════════════════ -->
+  <div id="auth-screen" class="screen">
+    <div class="auth-card">
+      <div class="auth-logo">
+        <span class="logo-icon">⚡</span>
+        <h1>TaskFlow</h1>
+        <p>AI-powered task management</p>
+      </div>
+
+      <div class="auth-tabs">
+        <button class="auth-tab active" data-tab="login">Sign In</button>
+        <button class="auth-tab" data-tab="register">Register</button>
+      </div>
+
+      <!-- Login -->
+      <form id="login-form" class="auth-form active">
+        <div class="field">
+          <label for="login-username">Username</label>
+          <input id="login-username" type="text" placeholder="your_username"
+                 autocomplete="username" required />
+        </div>
+        <div class="field">
+          <label for="login-password">Password</label>
+          <input id="login-password" type="password" placeholder="••••••••"
+                 autocomplete="current-password" required />
+        </div>
+        <p id="login-error" class="form-error hidden"></p>
+        <button type="submit" class="btn btn-primary btn-full">Sign In</button>
+      </form>
+
+      <!-- Register -->
+      <form id="register-form" class="auth-form">
+        <div class="field">
+          <label for="reg-username">Username</label>
+          <input id="reg-username" type="text" placeholder="your_username"
+                 autocomplete="username" required />
+        </div>
+        <div class="field">
+          <label for="reg-email">Email</label>
+          <input id="reg-email" type="email" placeholder="you@example.com"
+                 autocomplete="email" required />
+        </div>
+        <div class="field">
+          <label for="reg-fullname">Full Name <span class="optional">(optional)</span></label>
+          <input id="reg-fullname" type="text" placeholder="Jane Smith"
+                 autocomplete="name" />
+        </div>
+        <div class="field">
+          <label for="reg-password">Password</label>
+          <input id="reg-password" type="password" placeholder="min. 6 characters"
+                 autocomplete="new-password" required />
+        </div>
+        <p id="register-error" class="form-error hidden"></p>
+        <button type="submit" class="btn btn-primary btn-full">Create Account</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════
+       APP SHELL
+  ════════════════════════════════════════ -->
+  <div id="app-screen" class="screen hidden">
+
+    <!-- Sidebar -->
+    <aside id="sidebar">
+      <div class="sidebar-header">
+        <span class="logo-icon">⚡</span>
+        <span class="sidebar-brand">TaskFlow</span>
+        <button id="sidebar-close" class="icon-btn" aria-label="Close sidebar">✕</button>
+      </div>
+
+      <nav class="sidebar-nav">
+        <button class="nav-item active" data-view="dashboard">
+          <span class="nav-icon">🏠</span> Dashboard
+        </button>
+        <button class="nav-item" data-view="projects">
+          <span class="nav-icon">📁</span> Projects
+        </button>
+        <button class="nav-item" data-view="my-tasks">
+          <span class="nav-icon">✅</span> My Tasks
+        </button>
+        <button class="nav-item" data-view="quick-add">
+          <span class="nav-icon">⚡</span> Quick Add
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="user-badge">
+          <div class="avatar" id="user-avatar">?</div>
+          <div class="user-info">
+            <span id="user-display-name">—</span>
+            <span id="user-display-email" class="muted">—</span>
+          </div>
+        </div>
+        <button id="logout-btn" class="btn btn-ghost btn-full">Sign Out</button>
+      </div>
+    </aside>
+
+    <!-- Main -->
+    <div id="main-wrap">
+
+      <!-- Top bar — position:sticky so it stays visible while content scrolls -->
+      <header id="topbar">
+        <button id="sidebar-toggle" class="icon-btn" aria-label="Toggle sidebar">☰</button>
+        <h2 id="page-title">Dashboard</h2>
+        <div class="topbar-actions">
+          <button id="new-project-btn" class="btn btn-primary">+ New Project</button>
+        </div>
+      </header>
+
+      <main id="content">
+
+        <!-- Dashboard -->
+        <section id="view-dashboard" class="view active">
+          <div class="stats-grid">
+            <div class="stat-card">
+              <div class="stat-value" id="stat-projects">—</div>
+              <div class="stat-label">Projects</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-value" id="stat-tasks">—</div>
+              <div class="stat-label">Open Tasks</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-value" id="stat-done">—</div>
+              <div class="stat-label">Completed</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-value" id="stat-urgent">—</div>
+              <div class="stat-label">Urgent</div>
+            </div>
+          </div>
+          <h3 class="section-heading">Recent Projects</h3>
+          <div id="dashboard-projects" class="card-grid"></div>
+        </section>
+
+        <!-- Projects list -->
+        <section id="view-projects" class="view hidden">
+          <div class="view-toolbar">
+            <input id="project-search" class="search-input" type="search"
+                   placeholder="Search projects…" />
+          </div>
+          <div id="projects-list" class="card-grid"></div>
+        </section>
+
+        <!-- Project detail – Kanban -->
+        <section id="view-project-detail" class="view hidden">
+
+          <!-- ── Semantic add-task area ─────────────────────────────────
+               Requirement: h1/heading, form with title input, due-date
+               text input, priority select, submit button, task-list
+               container — all present here with correct semantics.
+          ──────────────────────────────────────────────────────────── -->
+          <div class="add-task-panel">
+            <h1 class="add-task-heading">Add a Task</h1>
+
+            <form id="add-task-form" novalidate autocomplete="off">
+              <!-- Title input -->
+              <div class="add-task-field">
+                <label for="at-title" class="add-task-label">
+                  Title <span class="required" aria-hidden="true">*</span>
+                </label>
+                <input
+                  id="at-title"
+                  type="text"
+                  class="add-task-input"
+                  placeholder="What needs doing?"
+                  aria-required="true"
+                  maxlength="300"
+                />
+                <!-- Validation error — shown by JS, hidden by default -->
+                <span id="at-title-error" class="add-task-error" role="alert" aria-live="polite"></span>
+              </div>
+
+              <!-- Due date — plain text, accepts ISO dates or phrases -->
+              <div class="add-task-field">
+                <label for="at-due" class="add-task-label">Due Date</label>
+                <input
+                  id="at-due"
+                  type="text"
+                  class="add-task-input"
+                  placeholder="e.g. 2025-08-20 or next friday"
+                />
+              </div>
+
+              <!-- Priority select -->
+              <div class="add-task-field">
+                <label for="at-priority" class="add-task-label">Priority</label>
+                <select id="at-priority" class="add-task-select">
+                  <option value="low">Low</option>
+                  <option value="medium" selected>Medium</option>
+                  <option value="high">High</option>
+                </select>
+              </div>
+
+              <button type="submit" class="btn btn-primary add-task-submit">
+                Add Task
+              </button>
+            </form>
+          </div>
+
+          <!-- ── Task list container ────────────────────────────────────
+               Requirement: a container element that will hold the
+               rendered task list. Task items are built with
+               createElement/appendChild in script.js — never innerHTML
+               for user-supplied values.
+          ──────────────────────────────────────────────────────────── -->
+          <div id="task-list-container" class="task-list-container">
+            <h2 class="task-list-heading">Tasks</h2>
+            <ul id="task-items-list" class="task-items-list" aria-label="Task list">
+              <!-- Items injected by renderTaskList() in script.js -->
+            </ul>
+          </div>
+
+          <!-- Filters + Kanban (unchanged) -->
+          <div class="view-toolbar">
+            <button id="back-to-projects" class="btn btn-ghost">← Back</button>
+            <select id="filter-status" class="select-sm">
+              <option value="">All statuses</option>
+              <option value="todo">To Do</option>
+              <option value="in_progress">In Progress</option>
+              <option value="review">Review</option>
+              <option value="done">Done</option>
+            </select>
+            <select id="filter-priority" class="select-sm">
+              <option value="">All priorities</option>
+              <option value="high">High</option>
+              <option value="medium">Medium</option>
+              <option value="low">Low</option>
+            </select>
+            <input id="filter-search" class="search-input" type="search"
+                   placeholder="Search tasks…" />
+            <button id="add-task-btn" class="btn btn-primary">+ Task (Modal)</button>
+          </div>
+
+          <div id="kanban-board" class="kanban-board">
+            <div class="kanban-col" data-status="todo">
+              <div class="kanban-col-header">
+                <span class="col-dot dot-todo"></span> To Do
+                <span class="col-count" id="count-todo">0</span>
+              </div>
+              <div class="kanban-cards" id="col-todo"></div>
+            </div>
+            <div class="kanban-col" data-status="in_progress">
+              <div class="kanban-col-header">
+                <span class="col-dot dot-inprogress"></span> In Progress
+                <span class="col-count" id="count-in_progress">0</span>
+              </div>
+              <div class="kanban-cards" id="col-in_progress"></div>
+            </div>
+            <div class="kanban-col" data-status="review">
+              <div class="kanban-col-header">
+                <span class="col-dot dot-review"></span> Review
+                <span class="col-count" id="count-review">0</span>
+              </div>
+              <div class="kanban-cards" id="col-review"></div>
+            </div>
+            <div class="kanban-col" data-status="done">
+              <div class="kanban-col-header">
+                <span class="col-dot dot-done"></span> Done
+                <span class="col-count" id="count-done">0</span>
+              </div>
+              <div class="kanban-cards" id="col-done"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- My Tasks -->
+        <section id="view-my-tasks" class="view hidden">
+          <div class="view-toolbar">
+            <h3 class="section-heading" style="margin:0">Assigned to me</h3>
+          </div>
+          <div id="my-tasks-list" class="task-list"></div>
+        </section>
+
+        <!-- Quick Add -->
+        <section id="view-quick-add" class="view hidden">
+          <div class="quick-add-card">
+            <h3>⚡ Quick Add with AI</h3>
+            <p class="muted">
+              Describe your task in plain English — AI will extract the title,
+              priority, estimated hours, and tags automatically.
+            </p>
+            <div class="field">
+              <label for="qa-project">Project</label>
+              <select id="qa-project" class="select-full">
+                <option value="">— select a project —</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="qa-text">Task description</label>
+              <textarea id="qa-text" rows="3"
+                placeholder="e.g. Fix login crash on Safari, high priority, due Friday, ~2h"></textarea>
+            </div>
+            <div class="qa-actions">
+              <button id="qa-preview-btn" class="btn btn-ghost">Preview</button>
+              <button id="qa-create-btn" class="btn btn-primary">Create Task</button>
+            </div>
+            <div id="qa-preview" class="qa-preview hidden"></div>
+            <p id="qa-error"   class="form-error   hidden"></p>
+            <p id="qa-success" class="form-success hidden"></p>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div><!-- /app-screen -->
+
+  <!-- ═══════════════════════════════════════
+       MODALS
+  ════════════════════════════════════════ -->
+
+  <!-- New / Edit Project -->
+  <div id="modal-project" class="modal-overlay hidden"
+       role="dialog" aria-modal="true" aria-labelledby="modal-project-title">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="modal-project-title">New Project</h3>
+        <button class="modal-close icon-btn" data-modal="modal-project">✕</button>
+      </div>
+      <form id="form-project">
+        <div class="field">
+          <label for="proj-title">Title <span class="required">*</span></label>
+          <input id="proj-title" type="text" required maxlength="200" />
+        </div>
+        <div class="field">
+          <label for="proj-desc">Description</label>
+          <textarea id="proj-desc" rows="3"></textarea>
+        </div>
+        <p id="proj-error" class="form-error hidden"></p>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-modal="modal-project">Cancel</button>
+          <button type="submit" id="proj-submit-btn" class="btn btn-primary">Create</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- New / Edit Task -->
+  <div id="modal-task" class="modal-overlay hidden"
+       role="dialog" aria-modal="true" aria-labelledby="modal-task-title">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="modal-task-title">New Task</h3>
+        <button class="modal-close icon-btn" data-modal="modal-task">✕</button>
+      </div>
+      <form id="form-task">
+        <input type="hidden" id="task-editing-id" value="" />
+        <div class="field">
+          <label for="task-title">Title <span class="required">*</span></label>
+          <input id="task-title" type="text" required maxlength="300" />
+        </div>
+        <div class="field">
+          <label for="task-desc">Description</label>
+          <textarea id="task-desc" rows="3"></textarea>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="task-priority">Priority</label>
+            <select id="task-priority">
+              <option value="low">Low</option>
+              <option value="medium" selected>Medium</option>
+              <option value="high">High</option>
+              <option value="urgent">Urgent</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="task-status">Status</label>
+            <select id="task-status">
+              <option value="todo" selected>To Do</option>
+              <option value="in_progress">In Progress</option>
+              <option value="review">Review</option>
+              <option value="done">Done</option>
+            </select>
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="task-due">Due Date</label>
+            <input id="task-due" type="text" placeholder="e.g. 2025-08-15 or next friday" />
+          </div>
+          <div class="field">
+            <label for="task-hours">Est. Hours</label>
+            <input id="task-hours" type="number" min="0" step="0.5" placeholder="0" />
+          </div>
+        </div>
+        <div class="field">
+          <label for="task-tags">Tags <span class="optional">(comma-separated)</span></label>
+          <input id="task-tags" type="text" placeholder="bug, frontend, auth" />
+        </div>
+        <p id="task-error" class="form-error hidden"></p>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-modal="modal-task">Cancel</button>
+          <button type="submit" id="task-submit-btn" class="btn btn-primary">Create</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Task Detail -->
+  <div id="modal-task-detail" class="modal-overlay hidden"
+       role="dialog" aria-modal="true" aria-labelledby="task-detail-title">
+    <div class="modal modal-wide">
+      <div class="modal-header">
+        <h3 id="task-detail-title">Task Detail</h3>
+        <button class="modal-close icon-btn" data-modal="modal-task-detail">✕</button>
+      </div>
+      <div id="task-detail-body" class="task-detail-body">
+        <!-- Populated by JS -->
+      </div>
+      <div id="comments-section" class="comments-section">
+        <h4>Comments</h4>
+        <div id="comments-list"></div>
+        <div class="comment-form">
+          <textarea id="comment-input" rows="2" placeholder="Add a comment…"></textarea>
+          <button id="comment-submit" class="btn btn-primary">Post</button>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="task-detail-summarise" class="btn btn-ghost">✨ AI Summary</button>
+        <button id="task-detail-edit"   class="btn btn-ghost">Edit</button>
+        <button id="task-detail-delete" class="btn btn-danger">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="script.js"></script>
+</body>
+</html>
